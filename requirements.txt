@@ -3,7 +3,7 @@
 # (as in v0.5.0, which renamed the templates in backend/services/cadl_service.py,
 # v0.5.1, which changed the profile validation in the same module, and v0.5.2,
 # which changed backend/services/design_service.py; v0.5.4 changed it again;
-# v0.5.5 to v1.11.0 changed backend/version.py, which every page imports):
+# v0.5.5 to v1.14.0 changed backend/version.py, which every page imports):
 # the running process otherwise keeps the old module beside the new pages.
 streamlit>=1.50.0
 plotly>=5.18.0
@@ -55,7 +55,15 @@ pandas>=2.0.0
 # (`propose_reversion`, `amendment.reverts:`) is checked with 0.3.44
 # (`amend-diff --base`); with 0.3.43 the reversion is proposed but cadl does
 # not read `reverts:`, so the proposal reports the check as unavailable.
-cadl-lang>=0.3.43
+# 0.3.45 to 0.3.50 add `amendment.versioning` (the next version number and
+# `period_step`) and refine how amend-diff checks a reversion; 0.3.51 adds
+# `amendment.structure`, under which Versions lists a change that no parameter
+# explains as a structural change (`structural_change`) for the declared
+# authority. 0.3.52 adds the purpose extension (Appendix M, `purpose: 0.1`):
+# the Checks locate its rules M-0 to M-13, run `purpose-report` and
+# `purpose-impact`, and Versions lists the interests and legal basis that two
+# versions change (M.7), also without amendment 0.1.
+cadl-lang>=0.3.52
 
 # Code editor with line numbers and YAML highlighting on the Designer page.
 # The page falls back to a plain text area when it is missing.
