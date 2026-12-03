@@ -185,7 +185,9 @@ def _amend_diff_section(source_a: str, source_b: str, base: str | None = None):
                       "difference from A is reported. Choose the earlier version of B as A."))
         st.caption(t("Each changed parameter is checked against the range, the steps and the "
                      "largest change that A declares; a change of the rules that no parameter "
-                     "explains is an error (`cadl amend-diff`)."))
+                     "explains is an error (`cadl amend-diff`), or a structural change when A "
+                     "declares who decides one (`amendment.structure`). The interests and the "
+                     "legal basis (purpose 0.1) are compared in their own section below."))
         if report.get("invalid_old"):
             for e in report["errors"]:
                 st.markdown(f"- {LEVEL_ICON['error']} {e}")
@@ -209,20 +211,66 @@ def _amend_diff_section(source_a: str, source_b: str, base: str | None = None):
                         + (" · " + t("running instances: {rule}").format(rule=rule) if rule else ""))
             for f in c.get("findings") or []:
                 st.markdown(f"- {LEVEL_ICON.get(f['level'], '')} {f['text']}")
-        # the errors are findings of level "error" as well; each line once, errors first
-        lines = [(f["level"], f["text"]) for f in report.get("findings") or []
-                 if f.get("kind") != "parameter_changed"]
-        texts = {text for _, text in lines}
+        # the errors are findings of level "error" as well; each line once, errors first.
+        # The findings of the purpose extension have their own section (_purpose_section).
+        findings = [f for f in report.get("findings") or []
+                    if f.get("kind") != "parameter_changed" and f.get("kind") not in ds.PURPOSE_KINDS]
+        structural = [f for f in findings if f.get("kind") == "structural_change"]
+        lines = [(f["level"], f["text"]) for f in findings if f not in structural]
+        texts = {text for _, text in lines} | {f["text"] for f in structural}
         lines += [("error", e) for e in report.get("errors") or [] if e not in texts]
         lines.sort(key=lambda line: {"error": 0, "warning": 1}.get(line[0], 2))
-        for level, text in lines[:_AMEND_LINES]:
-            st.markdown(f"- {LEVEL_ICON.get(level, '')} {text}")
-        if len(lines) > _AMEND_LINES:
-            st.caption(t("… and {n} more.").format(n=len(lines) - _AMEND_LINES))
+        _finding_lines(lines, "design_amend_all")
+        if structural:
+            who = report.get("structure") or structural[0].get("decided_by")
+            st.markdown(t("**Structural changes ({n})**").format(n=len(structural)))
+            st.caption(t("Changes of the rules that no declared parameter explains. A declares "
+                         "who decides such a change (`amendment.structure`: {who}); each is a "
+                         "warning for that authority to decide.").format(
+                             who=_authority_text(who)))
+            _finding_lines([(f["level"], f["text"]) for f in structural], "design_amend_structural")
         (st.success if report["ok"] else st.error)(
             t("The changes respect the declared amendability.") if report["ok"] else
             t("{n} error(s): the changes do not respect the declared amendability.")
             .format(n=len(report.get("errors") or [])))
+
+
+def _finding_lines(lines: list, key: str):
+    """(level, text) lines as a list; past _AMEND_LINES the rest is shown on request."""
+    for level, text in lines[:_AMEND_LINES]:
+        st.markdown(f"- {LEVEL_ICON.get(level, '')} {text}")
+    if len(lines) > _AMEND_LINES and st.toggle(
+            t("Show the other {n}").format(n=len(lines) - _AMEND_LINES), key=key):
+        for level, text in lines[_AMEND_LINES:]:
+            st.markdown(f"- {LEVEL_ICON.get(level, '')} {text}")
+
+
+def _purpose_section(source_a: str, source_b: str):
+    """The interests and legal basis of A and B compared (purpose 0.1, Appendix M, M.7):
+    the findings that `cadl amend-diff` adds for the extension, also without amendment 0.1."""
+    try:
+        findings = cached_purpose_diff(source_a, source_b)
+    except Exception as e:
+        findings = [{"level": "error", "kind": "", "text": str(e)}]
+    if findings is None:
+        return
+    both = all("purpose" in ds.extensions_in_effect(s) for s in (source_a, source_b))
+    order = {"error": 0, "warning": 1}
+    findings = sorted(findings, key=lambda f: order.get(f["level"], 2))
+    with st.expander(t("Interests and legal basis: A to B (purpose 0.1)"),
+                     expanded=any(f["level"] in order for f in findings)):
+        st.caption(t("Interests added or removed and the norms that serve them (M-14), a legal "
+                     "basis replaced while the norm stays the same (M-15), a norm changed under "
+                     "the same basis (M-16), and sources added, removed or changed (Appendix M, "
+                     "M.7). Every finding is listed."))
+        if not both:
+            st.info(t("Only one of A and B declares purpose 0.1 together with norms 0.1, so "
+                      "their interests and legal basis are not compared."))
+            return
+        if not findings:
+            st.markdown(t("The interests, the sources and the legal basis of the norms do not change."))
+        for f in findings:
+            st.markdown(f"- {LEVEL_ICON.get(f['level'], '')} {f['text']}")
 
 
 def _amendments_section(source: str, versions: list):
@@ -585,6 +633,7 @@ def versions(c):
                         st.markdown(f"- {_diff_item(item)}")
         _amend_diff_section(source_a, source_b, _reverted_base(
             source_b, [v for k, v in sources.items() if k != name_b]))
+        _purpose_section(source_a, source_b)
         try:
             amendment = cached_norms_diff(source_a, source_b)
         except Exception as e:

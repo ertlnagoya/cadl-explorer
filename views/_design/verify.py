@@ -36,11 +36,13 @@ MAX_RUNS = 50
 
 def _extension_checks(source: str, extensions: frozenset):
     """The design-time checks that cadl offers for the extensions in effect:
-    `cadl norms-indices` (grounding 0.1), `cadl game-check` (games 0.1) and
+    `cadl norms-indices` (grounding 0.1), `cadl game-check` (games 0.1),
+    `cadl purpose-report` and `cadl purpose-impact` (purpose 0.1) and
     `cadl norms-check` (norms 0.1)."""
     st.markdown(t("**Checks of the extensions**"))
-    st.caption(t("Commands of cadl that check the norms and the strategic model of the design "
-               "before it runs. They are separate from the checks above."))
+    st.caption(t("Commands of cadl that check the norms and the strategic model of the design, "
+                 "and report the interests and the legal basis of its norms, before it runs. "
+                 "They are separate from the checks above."))
     if "grounding" in extensions:
         with st.expander(t("Derived indices (grounding 0.1): `cadl norms-indices`")):
             st.caption(t("α̂, β̂ and χ of each contract, derived from its norms and compared with the "
@@ -69,8 +71,55 @@ def _extension_checks(source: str, extensions: frozenset):
             if g2.button(t("Run game-check"), key="design_game_run"):
                 start_job("game-check", options)
             show_job("game-check", options, _game_report)
+    if "purpose" in extensions:
+        _purpose_section(source)
     if "norms" in extensions:
         _norms_check_section(source)
+
+
+def _purpose_section(source: str):
+    """`cadl purpose-report` and `cadl purpose-impact` (purpose 0.1, Appendix M)."""
+    with st.expander(t("Interests and the norms that serve them (purpose 0.1): "
+                       "`cadl purpose-report`")):
+        st.caption(t("How many norms serve an interest and how many have a legal basis, each "
+                     "interest with its benchmarks and the norms that serve it, and the norms by "
+                     "source (Appendix M, M.6). A norm without `serves:` or `basis:` takes those "
+                     "of its contract. The rules M-6 to M-13 are the warnings under Type check."))
+        try:
+            report = cached_purpose_report(source)
+        except Exception as e:
+            st.error(t("Not computed: {e}").format(e=e))
+        else:
+            rows = [{"interest": i["id"], "kind": i["kind"], "holder": i.get("holder") or "—",
+                     "benchmarks": ", ".join(i["benchmarks"]) or i.get("unmeasured") or "—",
+                     "served by": ", ".join(i["served_by"]) or "—"}
+                    for i in report["report"]["interests"]]
+            if rows:
+                st.dataframe(rows, width="stretch", hide_index=True,
+                             column_config={k: st.column_config.Column(t(k)) for k in rows[0]})
+            st.code(report["text"], language="text")
+    sources = ds.purpose_sources(source)
+    with st.expander(t("What a change of a source may affect (purpose 0.1): "
+                       "`cadl purpose-impact`")):
+        st.caption(t("The sources delegated by the chosen source, and the norms, contracts, "
+                     "interests, benchmarks, metrics and amendable parameters whose legal basis "
+                     "names it (Appendix M, M.8). With a provision, only the basis at the "
+                     "provisions that begin with it, such as `(d)`, is followed."))
+        if not sources:
+            st.caption(t("The design declares no source, or the purpose extension has errors."))
+            return
+        if ss.get("design_purpose_source") not in sources:
+            ss.pop("design_purpose_source", None)
+        p1, p2 = st.columns([3, 2])
+        chosen = p1.selectbox(t("Source document"), sources, key="design_purpose_source")
+        provision = p2.text_input(t("Provision (optional)"), key="design_purpose_provision",
+                                  placeholder="(d)")
+        try:
+            impact = cached_purpose_impact(source, chosen, provision.strip() or None)
+        except Exception as e:
+            st.error(t("Not computed: {e}").format(e=e))
+        else:
+            st.code(impact["text"], language="text")
 
 
 def _norms_check_section(source: str):
@@ -601,5 +650,5 @@ def checks(c):
         for item in ds.NOT_CHECKED:
             st.markdown(f"- {t(item)}")
     extensions = ds.extensions_in_effect(source)
-    if extensions & {"norms", "games", "grounding"}:
+    if extensions & {"norms", "games", "grounding", "purpose"}:
         _extension_checks(source, extensions)
