@@ -25,6 +25,10 @@ KEYS = [
     "variables", "labels", "commands", "guard", "updates", "prob", "set", "properties",
     "regimes", "rewards", "within", "throughout", "until", "Acknowledged", "Collaborative",
     "Directed", "Virtual", "Major", "Minor", "Critical",
+    # purpose 0.1 (Appendix M)
+    "purpose", "sources", "interests", "serves", "basis", "provision", "in_force",
+    "delegated_by", "jurisdiction", "title", "holder", "benchmarks", "unmeasured", "statute",
+    "regulation", "finding",
 ]
 
 # (label, text, where it goes). The text is indented relative to the cursor's line.
@@ -128,6 +132,21 @@ SNIPPETS = [
           set: { task: Pending }
   properties:
     - { id: P_DONE, expr: "P=? [ F done ]" }''', "a key of `sos:`, with `- stochastic: 0.1` under `extensions:`"),
+    ("Source of the norms (purpose 0.1)", '''- id: statute_v1
+  title: "Title of the statute or regulation, with its version"
+  kind: statute
+  jurisdiction: "XX"
+  in_force: { from: "2026-07-01" }''',
+     "an item of `sources:`, with `- purpose: 0.1` and `- norms: 0.1` under `extensions:`"),
+    ("Interest protected by the norms (purpose 0.1)", '''- id: interest_name
+  text: "What the norms protect, in one sentence"
+  holder: public
+  basis:
+    - { source: statute_v1, provision: "(a)" }
+  benchmarks: [metric_id]''', "an item of `interests:`"),
+    ("Serves and legal basis (purpose 0.1)", '''serves: [interest_name]
+basis:
+  - { source: statute_v1, provision: "(b)(1)" }''', "keys of a contract or of an item of its `norms:`"),
 ]
 
 

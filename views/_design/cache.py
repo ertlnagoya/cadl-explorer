@@ -50,6 +50,21 @@ def cached_amend_diff(old_source: str, new_source: str, base_source: str | None 
 
 
 @st.cache_data(show_spinner=False, max_entries=32)
+def cached_purpose_diff(old_source: str, new_source: str):
+    return ds.purpose_diff(old_source, new_source)
+
+
+@st.cache_data(show_spinner=False, max_entries=16)
+def cached_purpose_report(source: str) -> dict:
+    return ds.purpose_report(source)
+
+
+@st.cache_data(show_spinner=False, max_entries=32)
+def cached_purpose_impact(source: str, source_id: str, provision: str | None = None) -> dict:
+    return ds.purpose_impact(source, source_id, provision)
+
+
+@st.cache_data(show_spinner=False, max_entries=32)
 def cached_monitor_notes(source: str, target: str, versions: tuple = ()) -> dict:
     return ds.norms_monitor_notes(source, target, versions)
 

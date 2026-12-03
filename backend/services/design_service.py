@@ -417,9 +417,38 @@ def find_line(source: str, *names: str) -> int:
     return 0
 
 
+# The place a rule of the purpose extension names at the start of its message
+# (cadl 0.3.52, Appendix M): "contracts.C.norms.N: ... (Appendix M, M-6)".
+_PURPOSE_RULE = re.compile(r"\(Appendix M, M-\d+\)")
+_PURPOSE_WHERE = [
+    (re.compile(r"^contracts\.([A-Za-z_]\w*)\.norms\.([A-Za-z_]\w*)\b"), "Contracts", True),
+    (re.compile(r"^contracts\.([A-Za-z_]\w*)\b"), "Contracts", False),
+    (re.compile(r"^metrics\.([A-Za-z_]\w*)\b"), "Metrics", False),
+    # no form edits these; the line of the entry is found from its id
+    (re.compile(r"^(?:interests|sources|amendment\.parameters)\.([A-Za-z_]\w*)\b"), "", False),
+]
+
+
+def _locate_purpose(finding: Finding) -> bool:
+    """Fill in the place of a finding of the purpose extension; False for any other finding."""
+    if not _PURPOSE_RULE.search(finding.title):
+        return False
+    for pattern, section, norm in _PURPOSE_WHERE:
+        match = pattern.match(finding.title)
+        if match:
+            finding.section = section
+            if section:
+                finding.item = match.group(1)
+            finding.element = match.group(2) if norm else ("" if section else match.group(1))
+            return True
+    # M-0 and M-1 are about the declaration of the extension
+    finding.element = "extensions"
+    return True
+
+
 def _locate(finding: Finding) -> None:
     """Fill in the form section and item an upstream finding is about."""
-    if finding.section:
+    if finding.section or _locate_purpose(finding):
         return
     text = f"{finding.title} {finding.message}"
     patterns = [
@@ -1622,8 +1651,10 @@ def extensions_in_effect(source: str) -> frozenset:
     (stochastic 0.1), "games" (games 0.1 together with stochastic 0.1) and
     "grounding" (grounding 0.1 together with norms 0.1); from cadl 0.3.32
     "amendment" (amendment 0.1, Appendix K) and "regimes" (a `regimes:` block
-    that binds values and contracts to the regimes, A.7.1). Decided by cadl
-    itself; a design that does not parse has none."""
+    that binds values and contracts to the regimes, A.7.1); from cadl 0.3.52
+    "purpose" (purpose 0.1 together with norms 0.1, Appendix M: sources,
+    interests, `serves:` and `basis:`). Decided by cadl itself; a design that
+    does not parse has none."""
     try:
         sos = _parse(source or "")
     except Exception:
@@ -1635,7 +1666,8 @@ def extensions_in_effect(source: str) -> frozenset:
                                ("games", "cadl.games", "games_declared"),
                                ("grounding", "cadl.grounding", "grounding_active"),
                                ("amendment", "cadl.amendment", "amendment_declared"),
-                               ("regimes", "cadl.regimes", "declared")):
+                               ("regimes", "cadl.regimes", "declared"),
+                               ("purpose", "cadl.purpose", "purpose_active")):
         try:
             if getattr(importlib.import_module(module), test)(sos):
                 found.add(name)
@@ -1758,6 +1790,40 @@ def amend_diff(old_source: str, new_source: str, base_source: Optional[str] = No
         return {"parameters": [], "contracts": [], "findings": [],
                 "errors": [f"The base version cannot be read: {e}"], "ok": False}
     return diff_versions(old, new, base)
+
+
+# The kinds of the findings of two versions that the purpose extension adds to
+# `cadl amend-diff` (cadl 0.3.52, Appendix M, M.7 and M.11).
+PURPOSE_KINDS = frozenset({
+    "interest_added", "interest_removed", "interest_coverage", "benchmark_dropped",
+    "basis_replaced", "content_changed_same_basis", "source_added", "source_removed",
+    "source_changed", "purpose_unchecked",
+})
+
+
+def purpose_diff(old_source: str, new_source: str) -> Optional[list]:
+    """The findings of two versions about their interests and legal basis
+    (cadl 0.3.52, Appendix M, M.7): M-14 (interests added, removed or served by
+    other norms, benchmarks dropped), M-15 (a basis replaced while the content
+    stays), M-16 (the content changed under the same basis) and the sources
+    added, removed or changed. Each is a dict {level, kind, text, location}
+    as in `cadl amend-diff`, which reports the same findings when a version
+    declares amendment 0.1; this also compares versions without it.
+
+    None when neither version interprets purpose 0.1 (with norms 0.1), or
+    with a cadl older than 0.3.52; empty when only one of them does, or when
+    a version cannot be read.
+    """
+    if "purpose" not in (extensions_in_effect(old_source) | extensions_in_effect(new_source)):
+        return None
+    try:
+        from cadl.purpose import diff_findings
+    except ImportError:
+        return None
+    try:
+        return diff_findings(_parse(old_source), _parse(new_source))
+    except Exception:
+        return []
 
 
 def amend_diff_takes_base() -> bool:
@@ -2128,6 +2194,69 @@ def norms_indices(source: str) -> dict:
                          f"{len(check.errors)} type-check error(s).")
     result = {"file": "the design", **result}
     return {"report": result, "text": format_report_text(result)}
+
+
+def _purpose_model(source: str):
+    from cadl.type_checker import type_check
+
+    sos = _parse(source)
+    check = type_check(sos)
+    if not check.ok:
+        raise ValueError(f"The purpose extension is not read while the design has "
+                         f"{len(check.errors)} type-check error(s).")
+    return sos
+
+
+def purpose_report(source: str) -> dict:
+    """The interests of the design and the norms that serve them (purpose 0.1,
+    Appendix M, M.6), as `cadl purpose-report` reports them: the counts of the
+    norms that serve an interest and that have a basis, each interest with its
+    benchmarks and the norms that serve it, and the norms by source.
+    {"report": the JSON of the command, "text": its text}.
+
+    Raises ValueError for a design without purpose 0.1 and norms 0.1, with
+    type-check errors, or with errors of the extension.
+    """
+    from cadl.purpose import PurposeError, format_report_text, report
+
+    try:
+        result = report(_purpose_model(source))
+    except PurposeError as e:
+        raise ValueError(str(e)) from None
+    result = {"file": "the design", **result}
+    return {"report": result, "text": format_report_text(result)}
+
+
+def purpose_impact(source: str, source_id: str, provision: Optional[str] = None) -> dict:
+    """What a change of the source `source_id` may affect (purpose 0.1, Appendix
+    M, M.8), as `cadl purpose-impact --source ID [--provision TEXT]` reports
+    it: the sources delegated by it, and the norms, contracts, interests,
+    benchmarks, metrics and amendable parameters whose basis names it (at a
+    provision that begins with `provision`, when given). {"report", "text"}.
+
+    Raises ValueError as purpose_report, and for a source the design does not declare.
+    """
+    from cadl.purpose import PurposeError, format_impact_text, impact
+
+    try:
+        result = impact(_purpose_model(source), source_id, (provision or "").strip() or None)
+    except PurposeError as e:
+        raise ValueError(str(e)) from None
+    result = {"file": "the design", **result}
+    return {"report": result, "text": format_impact_text(result)}
+
+
+def purpose_sources(source: str) -> List[str]:
+    """The ids of the sources the design declares under `sources:` (purpose 0.1),
+    in their order; empty when the extension is not in effect or has errors."""
+    if "purpose" not in extensions_in_effect(source):
+        return []
+    try:
+        from cadl.purpose import ir
+        model = ir(_parse(source))
+    except Exception:
+        return []
+    return [str(s.get("id")) for s in (model or {}).get("sources") or []]
 
 
 GAME_CHECK_TIMEOUT = 120.0

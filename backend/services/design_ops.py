@@ -19,8 +19,8 @@ Operations (each a mapping with an "op" key):
   remove_monitor     contract, id
   add_contract_from_template  template, id?, parties?
 
-Sections: actors, contracts, protocols, metrics, verification (lists
-keyed by `id`), algorithms (mapping keyed by name) and regimes (list
+Sections: actors, contracts, protocols, metrics, verification, and the
+sources and interests of the purpose extension (lists keyed by `id`), algorithms (mapping keyed by name) and regimes (list
 keyed by "FROM->TO"). `fields` is merged into the item: nested mappings
 merge key by key, and a value of null removes the key.
 """
@@ -37,6 +37,8 @@ from backend.services import design_service as ds
 LIST_SECTIONS = {
     "actors": "actors", "contracts": "contracts", "protocols": "protocols",
     "metrics": "metrics", "verification": "verification",
+    # the sources and interests of the purpose extension (purpose 0.1, Appendix M)
+    "sources": "sources", "interests": "interests",
 }
 SECTIONS = list(LIST_SECTIONS) + ["algorithms", "regimes"]
 OPS = [
@@ -52,6 +54,7 @@ _FORM_SECTION = {
     "actors": "Actors", "contracts": "Contracts", "protocols": "Protocols",
     "metrics": "Metrics", "verification": "Verification",
     "algorithms": "Algorithms", "regimes": "Regimes",
+    "sources": "", "interests": "",     # no form edits them; the source editor does
 }
 
 
@@ -518,6 +521,33 @@ def open_questions(source: str) -> List[Question]:
             questions.append(Question(
                 f"How does {f.item} interact with the others? Which messages does it send or receive?",
                 "It takes part in no protocol.", "Protocols", "", 3))
+        elif "(Appendix M, M-6)" in title:
+            questions.append(Question(
+                f"Which interest does the norm {f.element} of {f.item} protect? Name it under "
+                f"`serves:` of the norm or its contract.",
+                "The norm serves no declared interest (purpose 0.1, M-6).", f.section, f.item, 2))
+        elif "(Appendix M, M-7)" in title:
+            questions.append(Question(
+                f"Which metric tells whether the interest {f.element} is protected? Or why can "
+                f"it not be measured?",
+                "The interest has neither `benchmarks:` nor `unmeasured:` (purpose 0.1, M-7).",
+                "", "", 3))
+        elif "(Appendix M, M-8)" in title:
+            questions.append(Question(
+                f"Which norm protects the interest {f.element}? Or is the interest not one of "
+                f"this design?",
+                "No norm serves the interest (purpose 0.1, M-8).", "", "", 2))
+        elif "(Appendix M, M-9)" in title:
+            questions.append(Question(
+                f"Which provision does the norm {f.element} of {f.item} rest on? Give it under "
+                f"`basis:` with its source.",
+                "The norm has no legal basis (purpose 0.1, M-9).", f.section, f.item, 3))
+        elif "(Appendix M, M-10)" in title:
+            questions.append(Question(
+                f"Is the basis of {f.element or f.item} still right when this version takes "
+                f"effect? {f.title.split(': ', 1)[-1]}",
+                "A basis names a source that is not in force on that day (purpose 0.1, M-10).",
+                f.section, f.item, 2))
         elif f.stage == "Expressions":
             questions.append(Question(
                 f"What condition did you mean by this? {f.message.split(' — ')[0]}",

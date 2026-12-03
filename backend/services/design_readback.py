@@ -296,8 +296,39 @@ def describe_design(source: str) -> Dict[str, List[str]]:
         lines += [f"Check that this is meant (N-15): {f.title[0].lower()}{f.title[1:-len(' (N-15)')]}."
                   for f in analysis.findings
                   if f.title.endswith("(N-15)") and f"of contract '{cid}'" in f.title]
+        lines += _purpose_lines(analysis.ir, cid)
         described[cid] = lines
     return described
+
+
+def _purpose_lines(ir: dict, contract: str) -> List[str]:
+    """What each norm of a contract serves and rests on (purpose 0.1, Appendix M, M.9)."""
+    purpose = (ir or {}).get("purpose")
+    if not isinstance(purpose, dict):
+        return []
+    lines = []
+    for nid, n in (purpose.get("norms") or {}).items():
+        if n.get("contract") != contract:
+            continue
+        serves = n.get("serves") or []
+        given = {"contract": " (as its contract says)", "norm": ""}
+        if serves:
+            source = n.get("serves_from") or ""
+            how = (f" (as the power {source.split(':', 1)[1]} that activates it says)"
+                   if source.startswith("power:") else given.get(source, ""))
+            said = f"serves {_join([f'`{x}`' for x in serves])}{how}"
+        else:
+            said = "serves no declared interest"
+        basis = [f"{b.get('source')}" + (f" {b['provision']}" if b.get("provision") else "")
+                 + (f" ({b['role']})" if b.get("role") not in (None, "direct") else "")
+                 for b in n.get("basis") or []]
+        if basis:
+            rests = (f"its legal basis is {_join(basis)}"
+                     + given.get(n.get("basis_from") or "", ""))
+        else:
+            rests = "it names no legal basis"
+        lines.append(f"The norm {nid} {said}; {rests}.")
+    return lines
 
 
 # ── The strategic model in words ────────────────────────────────────

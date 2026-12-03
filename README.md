@@ -268,11 +268,16 @@ The app has four pages:
     each assumption and guarantee at run time. The read-back restates the
     extensions of cadl as well: norms (norms 0.1), strategic models (games
     0.1), information items and derived indices (grounding 0.1), and how cadl
-    reads a wildcard reference such as `ROBOT[*].battery > 10`. The *Regimes*
+    reads a wildcard reference such as `ROBOT[*].battery > 10`, and, for
+    purpose 0.1, the interests each norm serves and its legal basis. The *Regimes*
     view lists what each regime binds (`regimes:`: parameter values and the
     contracts in force or suspended) and the safety invariants of the
     transitions.
-  - *Verify.* **Checks** shows `cadl norms-indices` and runs `cadl game-check`
+  - *Verify.* **Checks** shows `cadl norms-indices`, and for purpose 0.1
+    (Appendix M, cadl 0.3.52) `cadl purpose-report` and `cadl purpose-impact`
+    (what a change of a source or one of its provisions may affect); the
+    warnings M-0 to M-13 point to their contract, norm, metric, interest,
+    source or parameter in the editor. It runs `cadl game-check`
     (also `--certify`) and `cadl norms-check` in the background. norms-check
     needs PRISM on PATH; without it, it says that nothing was checked. On
     Streamlit Community Cloud, `packages.txt` installs Java and the first run
@@ -301,7 +306,11 @@ The app has four pages:
     `cadl norms-diff`. A design that declares amendment 0.1 (Appendix K) lists
     its amendable parameters, and the comparison of two versions runs
     `cadl amend-diff`: each change against the declared range, steps and
-    largest change, and the changes that no parameter explains.
+    largest change, and the changes that no parameter explains (listed as
+    structural changes when the old version declares `amendment.structure`,
+    cadl 0.3.51). For two versions that declare purpose 0.1, a section of its
+    own lists every change of the interests, the sources and the legal basis
+    of the norms (M-14 to M-16), also when neither declares amendment 0.1.
   - *Deliver.* The design is exported as CADL, simulator IR, simulator config
     or runtime code, agent policies (Rego, Cedar) for agents 0.1 and PRISM
     files for stochastic 0.1. **Export** lists the norms monitors of the OPA
@@ -421,6 +430,7 @@ draft a design from a requirements document or SLA.
 | `check_design` | Every check, what each covers, and what none of them check |
 | `describe_contracts`, `actor_view`, `explain_verification` | The design read back in plain sentences |
 | `lifecycle_stories`, `step_lifecycle` | The ways one contract instance can run, as stories or step by step. A monitor whose rule contains `state == X` (in a plain conjunction) is taken to fire in X only |
+| `purpose_report`, `purpose_impact` | For a design that declares purpose 0.1: the interests and the norms that serve them (`cadl purpose-report`), and what a change of a source, or of its provisions that begin with `provision`, may affect (`cadl purpose-impact`). `propose_changes` edits `sources` and `interests` as sections keyed by `id`, and `get_design` lists their ids |
 | `get_diagram`, `export_design` | Diagrams as DOT / SVG, a design report, the simulator IR |
 
 Designs live as `.cadl` files in `CADL_WORKSPACE` (default `~/cadl-designs`).

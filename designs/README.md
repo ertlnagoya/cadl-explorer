@@ -101,6 +101,26 @@ Two examples for `cadl-lang` 0.3.35 and 0.3.36, made from the test data
   fills in: the first two calls `read_file` are denied and the last two
   allowed.
 
+Two examples added in `cadl-lang` 0.3.52, copies of its upstream files:
+
+- `purpose_av_responder_v1.cadl` and `purpose_av_responder_v2.cadl` (norms
+  0.1, amendment 0.1 and purpose 0.1, Appendix M, M.10): driverless vehicles
+  and emergency response officials under California Vehicle Code §38751.
+  The files declare the sources the norms rest on (`sources:`), the
+  interests the norms protect with the metrics that measure them
+  (`interests:`), and for each contract and norm what it serves (`serves:`)
+  and its legal basis (`basis:`). Version 2 rests on the SB 1246 version of
+  §38751 and adds the acknowledgement of a geofencing message. Under
+  **Checks**, `cadl purpose-report` lists the interests and the norms that
+  serve them, and `cadl purpose-impact` says what a change of a source may
+  affect (for example `veh38751_ab1777` at `(d)`). Under **Versions**, compare
+  version 1 (A) with version 2 (B): the section on interests and legal basis
+  lists the norms whose basis is replaced while they stay the same (M-15)
+  and the norms that now serve an interest (M-14), and the amendment section
+  lists two structural changes for `LEGISLATURE` (`amendment.structure`,
+  cadl-lang 0.3.51). **Read-back** states what each norm serves and its
+  legal basis.
+
 They are upstream examples of the extensions, so they keep their findings
 on the **Structure** and **Control structure** views (for example, no
 contract of the first two names a decision holder).
