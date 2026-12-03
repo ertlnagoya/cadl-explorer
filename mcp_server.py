@@ -74,6 +74,16 @@ numbers of a trial run elsewhere. When the person turns a proposal down,
 call discard_proposal with their reason: rejections stay in the decision
 record too. get_history lists the versions and how the values moved.
 
+When the design declares `purpose: 0.1` (with `norms: 0.1`), record why
+the norms exist: the documents they rest on as `sources` (one version of a
+provision per source, with `in_force` dates), the interests they protect as
+`interests` (with metrics as `benchmarks`, or why not in `unmeasured`), and
+for every contract or norm the interests it `serves` and the provisions of
+its `basis`. Take these from the person or the document they give you; do
+not invent a provision. purpose_report and purpose_impact read them back.
+This `basis:` is the legal basis of a rule; the decision record keeps the
+reasons for a decision separately.
+
 Never write CADL source by hand; use propose_changes. Expressions in
 assume / guarantee are CADL expressions such as `delivery_time <= 300s`
 or `ROBOT[i].battery > 20`.
@@ -97,6 +107,7 @@ def _findings(analysis: ds.DesignAnalysis, levels=("error", "warning", "info")) 
 def _outline(analysis: ds.DesignAnalysis) -> Dict[str, Any]:
     ir = analysis.ir or {}
     institution = ir.get("institution") or {}
+    purpose = ir.get("purpose") if isinstance(ir.get("purpose"), dict) else None
     return {
         "name": analysis.name, "type": analysis.sos_type,
         "actors": [str(a.get("id")) for a in institution.get("actors") or []],
@@ -106,6 +117,10 @@ def _outline(analysis: ds.DesignAnalysis) -> Dict[str, Any]:
         "regime_transitions": [f"{t.get('from_regime')}->{t.get('to_regime')}"
                                for t in ir.get("transitions") or []],
         "metrics": [str(m.get("id")) for m in ir.get("metrics") or []],
+        # purpose 0.1 (Appendix M): the sources and interests, when the extension is read
+        **({"sources": [str(s.get("id")) for s in purpose.get("sources") or []],
+            "interests": [str(i.get("id")) for i in purpose.get("interests") or []]}
+           if purpose else {}),
         "errors": analysis.count("error"), "warnings": analysis.count("warning"),
     }
 
@@ -268,6 +283,16 @@ def propose_changes(name: str, changes: List[Dict[str, Any]], rationale: str = "
        "fields": {"condition": "load > 0.8", "protocol": "TASK_DISPATCH"}}
       {"op": "upsert", "section": "metrics", "id": "delivery_time",
        "fields": {"formula": "avg(delivery_times)", "target": "<= 300s"}}
+      {"op": "upsert", "section": "sources", "id": "veh38751_sb1246",
+       "fields": {"title": "Vehicle Code §38751 (SB 1246)", "kind": "statute",
+                  "in_force": {"from": "2028-07-01"}}}
+      {"op": "upsert", "section": "interests", "id": "scene_access",
+       "fields": {"text": "Emergency scenes are not obstructed", "holder": "public",
+                  "benchmarks": ["m_long_obstructions"]}}
+          (sources and interests need `purpose: 0.1` and `norms: 0.1` under
+           extensions; a contract takes "serves": [...] and "basis":
+           [{"source": ..., "provision": ...}] in its fields, and so does
+           each item of its "norms")
       {"op": "remove", "section": "actors", "id": "CUSTOMER"}
       {"op": "rename", "section": "actors", "id": "WORKER", "new_id": "ROBOT"}
           (renames the actor everywhere it is referred to: parties, decision
@@ -554,6 +579,35 @@ def explain_verification(name: str) -> Dict[str, Any]:
     """Say in plain words what the verifier concluded about each contract, with counterexamples."""
     try:
         return {"results": readback.explain_verification(workspace.read(name))}
+    except ValueError as e:
+        return _fail(e)
+
+
+@mcp.tool()
+def purpose_report(name: str) -> Dict[str, Any]:
+    """The interests of a design and the norms that serve them (purpose 0.1).
+
+    As `cadl purpose-report`: how many norms serve an interest and how many
+    have a legal basis, each interest with its benchmarks and the norms that
+    serve it, and the norms by source. Needs `purpose: 0.1` and `norms: 0.1`.
+    """
+    try:
+        return ds.purpose_report(workspace.read(name))
+    except ValueError as e:
+        return _fail(e)
+
+
+@mcp.tool()
+def purpose_impact(name: str, source: str, provision: Optional[str] = None) -> Dict[str, Any]:
+    """What a change of one source (a statute, a regulation) may affect (purpose 0.1).
+
+    As `cadl purpose-impact --source ID [--provision TEXT]`: the sources it
+    delegates to, and the norms, contracts, interests, benchmarks, metrics
+    and amendable parameters whose basis names it, at the provisions that
+    begin with `provision` when given (for example "(d)").
+    """
+    try:
+        return ds.purpose_impact(workspace.read(name), source, provision)
     except ValueError as e:
         return _fail(e)
 
