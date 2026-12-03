@@ -307,7 +307,8 @@ def test_one_column_shows_the_editor_in_the_write_stage():
     if not hasattr(at, "segmented_control"):
         pytest.skip("this Streamlit's AppTest has no segmented_control")
     at.segmented_control(key="design_layout").set_value("One column").run()
-    assert "Write" in at.pills(key="design_stage").options
+    # Streamlit 1.68 lists the options with their icons (":material/edit_note: Write")
+    assert any(o.split(": ")[-1] == "Write" for o in at.pills(key="design_stage").options)
     at.pills(key="design_stage").set_value("Write").run()
     assert not at.exception
     assert any(b.label == "Undo" for b in at.button)
