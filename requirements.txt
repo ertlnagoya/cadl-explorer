@@ -62,7 +62,10 @@ pandas>=2.0.0
 # authority. 0.3.52 adds the purpose extension (Appendix M, `purpose: 0.1`):
 # the Checks locate its rules M-0 to M-13, run `purpose-report` and
 # `purpose-impact`, and Versions lists the interests and legal basis that two
-# versions change (M.7), also without amendment 0.1.
+# versions change (M.7), also without amendment 0.1. 0.3.53 reads `basis:`
+# on an amendable parameter (M.3); 0.3.52 rejects the key with K-1, so with
+# 0.3.52 such a design fails the check and the impact of a source does not
+# list a parameter by its own basis.
 cadl-lang>=0.3.52
 
 # Code editor with line numbers and YAML highlighting on the Designer page.

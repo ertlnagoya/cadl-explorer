@@ -130,6 +130,23 @@ def test_the_impact_of_a_source_follows_the_provision_and_the_delegations():
     assert ds.purpose_sources(ds.load_example("amendment robot town v1")) == []
 
 
+def test_a_parameter_is_listed_by_its_own_basis():
+    """cadl 0.3.53 reads `basis:` on an amendable parameter (M.3); 0.3.52
+    rejects the key with K-1, so the design does not pass the check."""
+    import cadl
+    if tuple(int(x) for x in cadl.__version__.split(".")[:3]) < (0, 3, 53):
+        pytest.skip("basis: on an amendable parameter needs cadl 0.3.53")
+    at = "        at: [contracts.EMERGENCY_GEOFENCE.norms.relay_directive.deadline]\n"
+    assert V1.count(at) == 1
+    with_basis = V1.replace(at, at + '        basis:\n'
+                            '          - { source: veh38751_ab1777, provision: "(c)", role: direct }\n')
+    assert not [f for f in ds.analyze(with_basis).findings if f.level == "error"]
+    # (c) is not the provision that the parameter's at: reaches, so only its basis lists it
+    assert ds.purpose_impact(V1, "veh38751_ab1777", "(c)")["report"]["parameters"] == []
+    assert ds.purpose_impact(with_basis, "veh38751_ab1777", "(c)")["report"]["parameters"] == [
+        "geofence_deadline"]
+
+
 # ── Two versions ──────────────────────────────────────────────────────
 
 def test_amend_diff_reports_the_purpose_findings_and_the_structural_changes():

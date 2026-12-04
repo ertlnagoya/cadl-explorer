@@ -275,7 +275,8 @@ The app has four pages:
     transitions.
   - *Verify.* **Checks** shows `cadl norms-indices`, and for purpose 0.1
     (Appendix M, cadl 0.3.52) `cadl purpose-report` and `cadl purpose-impact`
-    (what a change of a source or one of its provisions may affect); the
+    (what a change of a source or one of its provisions may affect; an
+    amendable parameter is listed by its own `basis:` from cadl 0.3.53); the
     warnings M-0 to M-13 point to their contract, norm, metric, interest,
     source or parameter in the editor. It runs `cadl game-check`
     (also `--certify`) and `cadl norms-check` in the background. norms-check
