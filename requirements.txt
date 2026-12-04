@@ -65,7 +65,9 @@ pandas>=2.0.0
 # versions change (M.7), also without amendment 0.1. 0.3.53 reads `basis:`
 # on an amendable parameter (M.3); 0.3.52 rejects the key with K-1, so with
 # 0.3.52 such a design fails the check and the impact of a source does not
-# list a parameter by its own basis.
+# list a parameter by its own basis. 0.3.54 writes an effective time in the
+# messages of `amend-diff` that Versions shows as `period N` or as the time
+# itself; 0.3.53 and older write "takes effect at at 2026-07-01" for a date.
 cadl-lang>=0.3.52
 
 # Code editor with line numbers and YAML highlighting on the Designer page.
