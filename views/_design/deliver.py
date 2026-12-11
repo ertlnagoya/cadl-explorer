@@ -239,6 +239,12 @@ def export(c):
                          "at any depth); the Rego "
                          "monitor refuses `/`. The warnings below say which. Unity C# leaves out "
                          "the items with `within`, `throughout` or `until`."))
+    if "norms" in extensions and runtime.supports_shared_solidity_monitor():
+        notes.append(t("The Solidity norms monitor is in its shared form (cadl 0.3.55): "
+                       "`<Contract>NormsMonitor.sol` holds the model in data contracts, one "
+                       "implementation and `CadlNormsMonitorFactory`, which creates a clone per "
+                       "contract instance (`create(reporter)`). `cadl codegen -t solidity "
+                       "--per-instance` generates one monitor per instance, as before 0.3.55."))
     if runtime.supports_codegen_versions() and "regimes" in extensions:
         notes.append(t("Every target follows the current regime (cadl 0.3.36). An observation "
                        "names it with the key `regime` (OPA), as do a policy input (agent "

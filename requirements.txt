@@ -68,6 +68,11 @@ pandas>=2.0.0
 # list a parameter by its own basis. 0.3.54 writes an effective time in the
 # messages of `amend-diff` that Versions shows as `period N` or as the time
 # itself; 0.3.53 and older write "takes effect at at 2026-07-01" for a date.
+# 0.3.55 generates the shared form of the Solidity norms monitor by default (a
+# clone per instance from `CadlNormsMonitorFactory`), which Export states.
+# From 0.3.56 `norms-eval` writes the interests and the legal basis of each norm
+# with its verdict (Appendix M, M.9), which Traces shows; older releases write
+# the verdicts only.
 cadl-lang>=0.3.52
 
 # Code editor with line numbers and YAML highlighting on the Designer page.
