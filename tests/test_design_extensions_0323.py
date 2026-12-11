@@ -123,8 +123,10 @@ def test_game_check_at_the_fixed_values_and_as_a_map():
     # nothing can be claimed for a design that is not a strategic model
     plain = ds.game_check(ds.load_example("stochastic robot delivery"))
     assert plain["status"] == 2 and "not a strategic model" in plain["errors"]
-    late = ds.game_check(GAMES, certify=True, timeout=0.5)
-    assert late["failure"] == "`cadl game-check` did not finish within 0.5 s; nothing is claimed."
+    # 0.01 s is shorter than starting the child process, so the result does not
+    # depend on how fast the machine runs --certify (it can finish within 0.5 s)
+    late = ds.game_check(GAMES, certify=True, timeout=0.01)
+    assert late["failure"] == "`cadl game-check` did not finish within 0.01 s; nothing is claimed."
     assert late["text"] == ""
 
 
