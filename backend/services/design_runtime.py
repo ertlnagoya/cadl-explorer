@@ -140,6 +140,16 @@ def supports_agents_versions() -> bool:
     return "run_versions" in inspect.signature(run).parameters
 
 
+def supports_shared_solidity_monitor() -> bool:
+    """Whether `cadl codegen -t solidity` generates the shared form of the norms
+    monitor by default (a clone per instance from `CadlNormsMonitorFactory`,
+    cadl 0.3.55)."""
+    import inspect
+    from cadl.codegen import generate
+    p = inspect.signature(generate).parameters.get("shared")
+    return p is not None and p.default is True
+
+
 def supports_codegen_versions() -> bool:
     """Whether `cadl codegen` takes the versions of a run (--version for the targets
     opa, solidity and unity-csharp, cadl 0.3.36)."""

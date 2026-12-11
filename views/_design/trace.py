@@ -375,12 +375,20 @@ def traces(c):
         + f" · t = {inst.get('start')} … {inst.get('end')} · {inst.get('observations')} "
         + t("observations") + (f" · {inst.get('end_reason')}" if inst.get("end_reason") else ""))
     answers = _norms_check_answers(report.get("contract"))
+    # purpose 0.1: from cadl 0.3.56 an entry of a norm has the interests it serves
+    # and its legal basis, from the version that defines the norm (Appendix M, M.9)
+    purpose = any("serves" in n or "basis" in n for n in report.get("norms") or [])
     rows = []
     for n in report.get("norms") or []:
         row = {"norm": n["id"], "kind": n.get("kind"), "bearer": n.get("bearer"),
                "verdict": f"{VERDICT_ICON.get(n.get('verdict'), '')} {n.get('verdict')}",
                "activated at": n.get("activated_at"), "decided at": n.get("time"),
                "why": n.get("reason") or ""}
+        if purpose:
+            row["serves"] = ", ".join(n.get("serves") or []) or "—"
+            row["basis"] = "; ".join(
+                f"{b.get('source')}" + (f" {b['provision']}" if b.get("provision") else "")
+                for b in n.get("basis") or []) or "—"
         if answers:
             a = answers.get(n["id"], {})
             row["norms-check: violable"] = a.get("violable", "—")
@@ -388,7 +396,10 @@ def traces(c):
     st.dataframe(rows, hide_index=True, width="stretch", column_config={
         k: st.column_config.Column(t(k)) for k in (
             "norm", "kind", "bearer", "verdict", "activated at", "decided at", "why",
-            "norms-check: violable")})
+            "serves", "basis", "norms-check: violable")})
+    if purpose:
+        st.caption(t("The interests each norm serves and its legal basis are those of the "
+                     "version that defines the norm (purpose 0.1, Appendix M, M.9)."))
     if answers:
         st.caption(t("The last column is the answer of this session's norms-check over every "
                      "behaviour: a norm violated here must be violable there."))

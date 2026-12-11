@@ -294,7 +294,9 @@ The app has four pages:
     (saved versions, or the other `_vN` file of an example) and its time base
     (`--version`, `--period`, `--origin`, `--epoch`) to `cadl norms-eval` and
     shows what each version did to the instance; a trace may name the regime
-    of an observation (`regime`). **Measurements** runs `cadl metrics-eval`:
+    of an observation (`regime`). For purpose 0.1, Traces shows the interests
+    each norm serves and its legal basis next to its verdict (Appendix M, M.9,
+    cadl 0.3.56). **Measurements** runs `cadl metrics-eval`:
     each measurement met, not met or not judged, with the target in force.
     **Agents** passes the versions of a run and the time base to
     `cadl agents-run` (cadl 0.3.35), which switches the enforcement point at
@@ -317,7 +319,9 @@ The app has four pages:
     files for stochastic 0.1. **Export** lists the norms monitors of the OPA
     and Solidity code with their warnings; for the OPA, Solidity and Unity C#
     targets it takes the other versions of a run (`cadl codegen --version`,
-    cadl 0.3.36), so that the code follows the version in force. It names `cadl mcp-gateway`,
+    cadl 0.3.36), so that the code follows the version in force. From cadl
+    0.3.55 the Solidity norms monitor is in its shared form (a clone per
+    contract instance from `CadlNormsMonitorFactory`). It names `cadl mcp-gateway`,
     `cadl a2a-gateway` and `cadl audit-verify`, which the Explorer does not
     run as gateways.
 
