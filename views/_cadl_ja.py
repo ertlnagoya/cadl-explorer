@@ -1,10 +1,12 @@
 """Japanese for the texts that `cadl norms-check` writes in a fixed form.
 
 cadl writes its notes and the explanations of its witnesses in English. The
-forms below are those of cadl/norms_check.py (0.3.43); each is matched as a
-whole, and a text in another form, such as one of a later cadl, is shown as
-cadl wrote it. `note`, `claim` and `explanation` return the text unchanged
-unless the reader chose Japanese.
+forms below are those of cadl/norms_check.py (0.3.43 to 0.3.56); each is
+matched as a whole, and a text in another form, such as one of a later cadl,
+is shown as cadl wrote it. tests/test_cadl_ja.py reads the forms of the
+installed cadl and fails when one of them has no Japanese here. `note`,
+`claim` and `explanation` return the text unchanged unless the reader chose
+Japanese.
 """
 
 from __future__ import annotations
@@ -91,6 +93,11 @@ _NOTES: List[Rule] = [
                 r"numbers are such integers"),
      "{q} は，--domain の {lo}..{hi} の整数と，数でない値をとります。答えは，その数がそのような"
      "整数であるトレースについて成り立ちます"),
+    # cadl 0.3.56: a prohibition or permission whose limit: is above 8
+    (re.compile(r"(?P<n>\S+): limit: (?P<limit>\S+) keeps a count from 0 to (?P<top>\S+) per "
+                r"instance, which multiplies the number of states by up to (?P<times>\S+)"),
+     "{n}：limit: {limit} では，インスタンスごとに，その内容が起きた回数を 0 から {top} まで"
+     "数えるので，状態の数が最大で {times} 倍になります"),
 ]
 
 _CLAIMS = {
